@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إنجاز | تطبيق ويب خفيف للإنتاجية</title>
+    <!-- تحميل خط تجوال العربي الأنيق والخفيف -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* تخصيص شريط التمرير وانتقالات السمة */
+        body {
+            font-family: 'Tajawal', sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        /* إخفاء شريط التمرير غير الضروري مع إبقاء التمرير سلساً */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- شريط التنقل العلوي -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <!-- الشعار والعنوان -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">إنجاز</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">مساحة عمل خفيفة وسريعة</p>
+                </div>
+            </div>
+
+            <!-- التاريخ الحالي وزر تبديل الوضع -->
+            <div class="flex items-center gap-3 sm:gap-4">
+                <span id="current-date" class="hidden sm:inline-block text-sm font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-3 py-1.5 rounded-lg"></span>
+                
+                <button id="theme-toggle" type="button" aria-label="تبديل المظهر" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <!-- أيقونة الشمس (تظهر في الوضع الليلي) -->
+                    <svg id="sun-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <!-- أيقونة القمر (تظهر في الوضع النهاري) -->
+                    <svg id="moon-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- إشعار منبثق خفيف (Toast) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div class="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 dark:bg-emerald-600"></span>
+            <span id="toast-message">تم الحفظ</span>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <!-- شريط الإحصائيات السريعة -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">المهام المتبقية</p>
+                    <p id="stat-remaining" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">0</p>
+                </div>
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">مهام منجزة</p>
+                    <p id="stat-completed" class="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">0</p>
+                </div>
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">جلسات التركيز</p>
+                    <p id="stat-sessions" class="text-xl sm:text-2xl font-bold text-brand-600 dark:text-brand-400 mt-0.5">0</p>
+                </div>
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- الشبكة الرئيسية للأدوات الثلاث -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- 1. بطاقة المهام السريعة (تأخذ 5 أعمدة على الشاشات الكبيرة) -->
+            <section class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col h-[460px]">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
+                        المهام السريعة
+                    </h2>
+                    <!-- أزرار تصفية المهام -->
+                    <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-medium">
+                        <button type="button" data-filter="all" class="filter-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">الكل</button>
+                        <button type="button" data-filter="active" class="filter-btn px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">نشطة</button>
+                        <button type="button" data-filter="completed" class="filter-btn px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">منجزة</button>
+                    </div>
+                </div>
+
+                <!-- نموذج إضافة مهمة جديدة -->
+                <form id="task-form" class="flex gap-2 mb-4">
+                    <input id="task-input" type="text" placeholder="أضف مهمة جديدة..." autocomplete="off" required
+                        class="flex-1 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition">
+                    <button type="submit" aria-label="إضافة مهمة"
+                        class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-medium px-4 py-2.5 rounded-xl text-sm transition flex items-center justify-center shadow-sm shadow-brand-500/20">
+                        إضافة
+                    </button>
+                </form>
+
+                <!-- قائمة المهام -->
+                <ul id="task-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                    <!-- يتم توليد العناصر عبر JavaScript -->
+                </ul>
+
+                <!-- تذييل البطاقة -->
+                <div class="pt-3 mt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <span id="tasks-counter-label">0 مهام</span>
+                    <button id="clear-completed-btn" type="button" class="hover:text-rose-600 dark:hover:text-rose-400 transition hidden">
+                        حذف المنجزة
+                    </button>
+                </div>
+            </section>
+
+            <!-- 2. مؤقت التركيز بومودورو (يأخذ 3 أعمدة على الشاشات الكبيرة) -->
+            <section class="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between h-[460px]">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        مؤقت التركيز
+                    </h2>
+                    <span id="timer-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400">
+                        وضع التركيز
+                    </span>
+                </div>
+
+                <!-- أزرار اختيار الوضع (تركيز / استراحة) -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mt-3">
+                    <button id="mode-focus" type="button" class="py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">
+                        تركيز (25د)
+                    </button>
+                    <button id="mode-break" type="button" class="py-1.5 text-xs font-bold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                        استراحة (5د)
+                    </button>
+                </div>
+
+                <!-- الدائرة التفاعلية للعد التنازلي -->
+                <div class="relative flex items-center justify-center my-auto py-4">
+                    <svg class="w-44 h-44" viewBox="0 0 120 120">
+                        <circle class="text-slate-100 dark:text-slate-800" stroke-width="7" stroke="currentColor" fill="transparent" r="52" cx="60" cy="60" />
+                        <circle id="progress-circle" class="progress-ring__circle text-brand-600 dark:text-brand-500" stroke-width="7" stroke-linecap="round" stroke="currentColor" fill="transparent" r="52" cx="60" cy="60" stroke-dasharray="326.72" stroke-dashoffset="0" />
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span id="timer-display" class="text-4xl font-extrabold tracking-wider text-slate-900 dark:text-white tabular-nums" dir="ltr">25:00</span>
+                        <span id="timer-status-text" class="text-xs text-slate-400 mt-1">جاهز للبدء</span>
+                    </div>
+                </div>
+
+                <!-- أزرار التحكم بالمؤقت -->
+                <div class="flex items-center gap-2">
+                    <button id="timer-toggle-btn" type="button" class="flex-1 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition shadow-sm shadow-brand-500/20 flex items-center justify-center gap-2">
+                        <svg id="play-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>
+                        </svg>
+                        <span id="timer-btn-label">ابدأ</span>
+                    </button>
+                    <button id="timer-reset-btn" type="button" aria-label="إعادة ضبط المؤقت" title="إعادة ضبط" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. المفكرة الفورية (تأخذ 4 أعمدة على الشاشات الكبيرة) -->
+            <section class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col h-[460px]">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        مفكرة فورية
+                    </h2>
+                    <div class="flex items-center gap-1.5">
+                        <button id="copy-note-btn" type="button" title="نسخ النص" class="p-2 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-brand-400 dark:hover:bg-slate-800 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                        </button>
+                        <button id="clear-note-btn" type="button" title="مسح المفكرة" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-slate-800 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <textarea id="scratchpad" placeholder="اكتب أفكارك السريعة، روابط، أو ملاحظات الاجتماع هنا... يتم الحفظ تلقائياً في متصفحك."
+                    class="flex-1 w-full resize-none bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-3.5 text-sm leading-relaxed text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition"></textarea>
+
+                <div class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <span id="note-save-status" class="flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        محفوظ محلياً
+                    </span>
+                    <span id="note-stats">0 كلمة • 0 حرف</span>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 text-center text-xs text-slate-400 dark:text-slate-500">
+        يعمل بالكامل دون اتصال بالإنترنت • جميع بياناتك محفوظة بأمان على جهازك فقط
+    </footer>
+
+    <!-- المنطق البرمجي للتطبيق -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. إدارة التاريخ والمظهر (الوضع الليلي/النهاري) ---
+            const dateEl = document.getElementById('current-date');
+            const now = new Date();
+            dateEl.textContent = now.toLocaleDateString('ar-EG', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            const htmlEl = document.documentElement;
+            const themeToggleBtn = document.getElementById('theme-toggle');
+            const sunIcon = document.getElementById('sun-icon');
+            const moonIcon = document.getElementById('moon-icon');
+
+            function applyTheme(theme) {
+                if (theme === 'dark') {
+                    htmlEl.classList.add('dark');
+                    sunIcon.classList.remove('hidden');
+                    moonIcon.classList.add('hidden');
+                } else {
+                    htmlEl.classList.remove('dark');
+                    sunIcon.classList.add('hidden');
+                    moonIcon.classList.remove('hidden');
+                }
+                localStorage.setItem('injaz_theme', theme);
+            }
+
+            const savedTheme = localStorage.getItem('injaz_theme') ||
+                (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            applyTheme(savedTheme);
+
+            themeToggleBtn.addEventListener('click', () => {
+                const isDark = htmlEl.classList.contains('dark');
+                applyTheme(isDark ? 'light' : 'dark');
+            });
+
+            // --- دالة الإشعارات الخفيفة (Toast) ---
+            const toastEl = document.getElementById('toast');
+            const toastMsgEl = document.getElementById('toast-message');
+            let toastTimeout;
+
+            function showToast(message) {
+                toastMsgEl.textContent = message;
+                toastEl.classList.remove('opacity-0', 'translate-y-2');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toastEl.classList.add('opacity-0', 'translate-y-2');
+                }, 2200);
+            }
+
+            // --- 2. إدارة المهام السريعة ---
+            let tasks = JSON.parse(localStorage.getItem('injaz_tasks')) || [
+                { id: 1, text: 'مراجعة رسائل البريد الإلكتروني المهمة', completed: false },
+                { id: 2, text: 'إنجاز جلسة تركيز لمدة 25 دقيقة', completed: false }
+            ];
+            let currentFilter = 'all';
+
+            const taskForm = document.getElementById('task-form');
+            const taskInput = document.getElementById('task-input');
+            const taskList = document.getElementById('task-list');
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            const clearCompletedBtn = document.getElementById('clear-completed-btn');
+            const tasksCounterLabel = document.getElementById('tasks-counter-label');
+            const statRemaining = document.getElementById('stat-remaining');
+            const statCompleted = document.getElementById('stat-completed');
+
+            function saveTasks() {
+                localStorage.setItem('injaz_tasks', JSON.stringify(tasks));
+                renderTasks();
+            }
+
+            function renderTasks() {
+                const remainingCount = tasks.filter(t => !t.completed).length;
+                const completedCount = tasks.filter(t => t.completed).length;
+
+                statRemaining.textContent = remainingCount;
+                statCompleted.textContent = completedCount;
+                tasksCounterLabel.textContent = `${tasks.length} ${tasks.length === 1 ? 'مهمة' : 'مهام'}`;
+
+                if (completedCount > 0) {
+                    clearCompletedBtn.classList.remove('hidden');
+                } else {
+                    clearCompletedBtn.classList.add('hidden');
+                }
+
+                const filteredTasks = tasks.filter(task => {
+                    if (currentFilter === 'active') return !task.completed;
+                    if (currentFilter === 'completed') return task.completed;
+                    return true;
+                });
+
+                taskList.innerHTML = '';
+
+                if (filteredTasks.length === 0) {
+                    taskList.innerHTML = `
+                        <li class="h-44 flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-500 text-sm">
+                            <svg class="w-10 h-10 mb-2 opacity-40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p>لا توجد مهام في هذه القائمة</p>
+                        </li>
+                    `;
+                    return;
+                }
+
+                filteredTasks.forEach(task => {
+                    const li = document.createElement('li');
+                    li.className = 'group flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 hover:bg-slate-100/80 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 transition';
+
+                    const label = document.createElement('label');
+                    label.className = 'flex items-center gap-3 flex-1 cursor-pointer select-none overflow-hidden';
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = task.completed;
+                    checkbox.className = 'w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500 cursor-pointer accent-brand-600';
+                    checkbox.addEventListener('change', () => {
+                        task.completed = checkbox.checked;
+                        saveTasks();
+                    });
+
+                    const span = document.createElement('span');
+                    span.textContent = task.text;
+                    span.className = `text-sm truncate transition ${task.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-200 font-medium'}`;
+
+                    label.appendChild(checkbox);
+                    label.appendChild(span);
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.ariaLabel = 'حذف المهمة';
+                    deleteBtn.className = 'opacity-60 sm:opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg transition';
+                    deleteBtn.innerHTML = `
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    `;
+                    deleteBtn.addEventListener('click', () => {
+                        tasks = tasks.filter(t => t.id !== task.id);
+                        saveTasks();
+                    });
+
+                    li.appendChild(label);
+                    li.appendChild(deleteBtn);
+                    taskList.appendChild(li);
+                });
+            }
+
+            taskForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const text = taskInput.value.trim();
+                if (!text) return;
+                tasks.unshift({
+                    id: Date.now(),
+                    text,
+                    completed: false
+                });
+                taskInput.value = '';
+                saveTasks();
+            });
+
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentFilter = btn.dataset.filter;
+                    filterBtns.forEach(b => {
+                        b.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                        b.classList.add('text-slate-600', 'dark:text-slate-400');
+                    });
+                    btn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+                    renderTasks();
+                });
+            });
+
+            clearCompletedBtn.addEventListener('click', () => {
+                tasks = tasks.filter(t => !t.completed);
+                saveTasks();
+                showToast('تم حذف المهام المنجزة');
+            });
+
+            renderTasks();
+
+            // --- 3. مؤقت التركيز (بومودورو) مع تنبيه صوتي مدمج ---
+            const FOCUS_TIME = 25 * 60;
+            const BREAK_TIME = 5 * 60;
+            const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 52; // ~326.72
+
+            let timerMode = 'focus'; // 'focus' | 'break'
+            let totalDuration = FOCUS_TIME;
+            let timeLeft = FOCUS_TIME;
+            let timerInterval = null;
+            let isRunning = false;
+            let completedSessions = parseInt(localStorage.getItem('injaz_sessions') || '0', 10);
+
+            const timerDisplay = document.getElementById('timer-display');
+            const timerStatusText = document.getElementById('timer-status-text');
+            const timerBadge = document.getElementById('timer-badge');
+            const timerToggleBtn = document.getElementById('timer-toggle-btn');
+            const timerBtnLabel = document.getElementById('timer-btn-label');
+            const timerResetBtn = document.getElementById('timer-reset-btn');
+            const progressCircle = document.getElementById('progress-circle');
+            const modeFocusBtn = document.getElementById('mode-focus');
+            const modeBreakBtn = document.getElementById('mode-break');
+            const statSessions = document.getElementById('stat-sessions');
+
+            statSessions.textContent = completedSessions;
+
+            // توليد صوت تنبيه ناعم باستخدام Web Audio API دون ملفات خارجية
+            function playChime() {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+                    notes.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.15);
+                        gain.gain.setValueAtTime(0.15, ctx.currentTime + idx * 0.15);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.15 + 0.6);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(ctx.currentTime + idx * 0.15);
+                        osc.stop(ctx.currentTime + idx * 0.15 + 0.6);
+                    });
+                } catch (e) {
+                    // تجاهل إذا منع المتصفح الصوت
+                }
+            }
+
+            function updateTimerUI() {
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+                const fraction = timeLeft / totalDuration;
+                const offset = CIRCLE_CIRCUMFERENCE * (1 - fraction);
+                progressCircle.style.strokeDashoffset = offset;
+            }
+
+            function setTimerMode(mode) {
+                clearInterval(timerInterval);
+                isRunning = false;
+                timerMode = mode;
+                totalDuration = mode === 'focus' ? FOCUS_TIME : BREAK_TIME;
+                timeLeft = totalDuration;
+                timerBtnLabel.textContent = 'ابدأ';
+                timerStatusText.textContent = 'جاهز للبدء';
+
+                if (mode === 'focus') {
+                    timerBadge.textContent = 'وضع التركيز';
+                    timerBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400';
+                    progressCircle.classList.remove('text-emerald-500');
+                    progressCircle.classList.add('text-brand-600', 'dark:text-brand-500');
+
+                    modeFocusBtn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    modeFocusBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+                    modeBreakBtn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    modeBreakBtn.classList.add('text-slate-600', 'dark:text-slate-400');
+                } else {
+                    timerBadge.textContent = 'وقت الاستراحة';
+                    timerBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
+                    progressCircle.classList.remove('text-brand-600', 'dark:text-brand-500');
+                    progressCircle.classList.add('text-emerald-500');
+
+                    modeBreakBtn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    modeBreakBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+                    modeFocusBtn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    modeFocusBtn.classList.add('text-slate-600', 'dark:text-slate-400');
+                }
+                updateTimerUI();
+            }
+
+            timerToggleBtn.addEventListener('click', () => {
+                if (isRunning) {
+                    clearInterval(timerInterval);
+                    isRunning = false;
+                    timerBtnLabel.textContent = 'متابعة';
+                    timerStatusText.textContent = 'متوقف مؤقتاً';
+                } else {
+                    isRunning = true;
+                    timerBtnLabel.textContent = 'إيقاف مؤقت';
+                    timerStatusText.textContent = timerMode === 'focus' ? 'حافظ على تركيزك...' : 'استمتع باستراحتك';
+
+                    timerInterval = setInterval(() => {
+                        if (timeLeft > 0) {
+                            timeLeft--;
+                            updateTimerUI();
+                        } else {
+                            clearInterval(timerInterval);
+                            isRunning = false;
+                            playChime();
+
+                            if (timerMode === 'focus') {
+                                completedSessions++;
+                                localStorage.setItem('injaz_sessions', completedSessions);
+                                statSessions.textContent = completedSessions;
+                                showToast('أحسنت! اكتملت جلسة التركيز');
+                                setTimerMode('break');
+                            } else {
+                                showToast('انتهت الاستراحة، لنعد للعمل!');
+                                setTimerMode('focus');
+                            }
+                        }
+                    }, 1000);
+                }
+            });
+
+            timerResetBtn.addEventListener('click', () => {
+                setTimerMode(timerMode);
+            });
+
+            modeFocusBtn.addEventListener('click', () => setTimerMode('focus'));
+            modeBreakBtn.addEventListener('click', () => setTimerMode('break'));
+
+            updateTimerUI();
+
+            // --- 4. المفكرة الفورية ذات الحفظ التلقائي ---
+            const scratchpad = document.getElementById('scratchpad');
+            const noteStats = document.getElementById('note-stats');
+            const copyNoteBtn = document.getElementById('copy-note-btn');
+            const clearNoteBtn = document.getElementById('clear-note-btn');
+
+            function updateNoteStats() {
+                const text = scratchpad.value;
+                const charCount = text.length;
+                const wordCount = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+                noteStats.textContent = `${wordCount} كلمة • ${charCount} حرف`;
+            }
+
+            scratchpad.value = localStorage.getItem('injaz_note') || '';
+            updateNoteStats();
+
+            scratchpad.addEventListener('input', () => {
+                localStorage.setItem('injaz_note', scratchpad.value);
+                updateNoteStats();
+            });
+
+            copyNoteBtn.addEventListener('click', () => {
+                if (!scratchpad.value.trim()) {
+                    showToast('المفكرة فارغة');
+                    return;
+                }
+                scratchpad.select();
+                document.execCommand('copy');
+                window.getSelection().removeAllRanges();
+                showToast('تم نسخ محتوى المفكرة');
+            });
+
+            clearNoteBtn.addEventListener('click', () => {
+                if (!scratchpad.value) return;
+                scratchpad.value = '';
+                localStorage.removeItem('injaz_note');
+                updateNoteStats();
+                showToast('تم مسح المفكرة');
+            });
+        });
+    </script>
+</body>
+</html>
